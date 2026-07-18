@@ -1,0 +1,8 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+pyjwt>=2.8
+qrcode>=7.4
+pywebview>=5.0
+               
+Hey, please add some more professional logics for the main screen and that all UI. The logics and that all is, user and the owner, they can delete their videos and that all, or even text. If others send message, make sure it don't have the logic so that person will read the text, then it will be. Make sure other person also delete that, but only for just, as you know, like all logic you can understand.And make sure the main thing is this.For the mobile users, the UI will be fixed. No one can zoom the UI, no one can copy the UI, no borders and that things, and make sure at the bottom for the mobile users, the chat bar show. Not the chat bar, the text of chat and the chat icon. Make sure it not show because that user is already in that. And at the top, where the all users, like their user names show, make sure there, all the users that are connected in the chat, their name will show there. If there are 10 plus or that users, it will only show 5 users' names and mark the plus icon. The full professionality logics and that all, I want. And please for the UI, for messages sending, videos and that, I want will be full professionalized and that all. And make sure other user can download it, even a picture or any type of that. Full professional logic I want. Understand? And this message deleting from every side is possible.

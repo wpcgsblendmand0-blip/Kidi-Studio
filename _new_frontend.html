@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kidi Studio Portal</title>
+<style>
+  :root{
+    --bg:#080a0c;
+    --surface:rgba(18,21,26,0.78);
+    --surface-2:rgba(255,255,255,0.04);
+    --border:rgba(255,255,255,0.08);
+    --text:#eef1f3;
+    --text-dim:#8b939c;
+    --accent:#4ecdc4;
+    --accent-glow:rgba(78,205,196,0.22);
+    --mine:#1a4d47;
+    --theirs:#161b22;
+    --danger:#ff5c5c;
+    --radius:18px;
+    --blur:blur(18px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;margin:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #152028 0%, transparent 55%),
+      radial-gradient(900px 500px at 100% 0%, #102018 0%, transparent 50%),
+      var(--bg);
+    color:var(--text);
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    overflow:hidden;
+  }
+  #app{height:100%;position:relative;}
+
+  .screen{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    padding:24px;transition:opacity .35s ease, transform .35s ease;
+  }
+  .screen.hidden{opacity:0;pointer-events:none;transform:translateY(8px);}
+  .glass-card{
+    width:min(420px,100%);padding:32px 28px;border-radius:22px;
+    background:var(--surface);border:1px solid var(--border);
+    backdrop-filter:var(--blur);box-shadow:0 24px 80px rgba(0,0,0,.45);
+  }
+  .glass-card h1{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:-.02em;}
+  .glass-card .sub{margin:0 0 24px;color:var(--text-dim);font-size:14px;line-height:1.5;}
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:12px;color:var(--text-dim);margin-bottom:8px;font-weight:500;}
+  .field input{
+    width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--border);
+    background:rgba(0,0,0,.28);color:var(--text);font-size:15px;outline:none;
+    transition:border-color .2s, box-shadow .2s;
+  }
+  .field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow);}
+  .btn-primary{
+    width:100%;padding:13px;border:none;border-radius:14px;background:var(--accent);
+    color:#062824;font-weight:700;font-size:15px;cursor:pointer;position:relative;overflow:hidden;
+    transition:transform .12s, filter .15s;
+  }
+  .btn-primary:hover{filter:brightness(1.06);}
+  .btn-primary:active{transform:scale(.98);}
+  .btn-primary .ripple{
+    position:absolute;border-radius:50%;transform:scale(0);animation:ripple .55s ease-out;
+    background:rgba(255,255,255,.35);pointer-events:none;
+  }
+  @keyframes ripple{to{transform:scale(4);opacity:0;}}
+  .error-msg{color:var(--danger);font-size:13px;min-height:18px;margin:-6px 0 12px;}
+
+  #main-screen{display:none;height:100%;flex-direction:column;}
+  #main-screen.show{display:flex;animation:fadeIn .4s ease;}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .topbar{
+    height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;
+    padding:0 18px;border-bottom:1px solid var(--border);
+    background:rgba(8,10,12,.72);backdrop-filter:var(--blur);
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;}
+  .brand svg{color:var(--accent);}
+  .topbar-right{display:flex;align-items:center;gap:10px;}
+  .pill{font-size:11px;padding:5px 10px;border-radius:999px;background:var(--accent-glow);color:var(--accent);font-weight:700;}
+  .icon-btn{
+    width:38px;height:38px;border-radius:12px;border:1px solid var(--border);
+    background:transparent;color:var(--text-dim);cursor:pointer;display:flex;
+    align-items:center;justify-content:center;transition:background .15s,color .15s;
+  }
+  .icon-btn:hover{background:var(--accent-glow);color:var(--accent);}
+
+  #body-row{flex:1;display:flex;min-height:0;}
+  .sidenav{
+    width:220px;flex:none;border-right:1px solid var(--border);padding:16px 12px;
+    display:flex;flex-direction:column;gap:6px;background:rgba(8,10,12,.35);
+  }
+  .nav-btn{
+    display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:14px;
+    border:none;background:transparent;color:var(--text-dim);font-size:14px;cursor:pointer;
+    transition:background .15s,color .15s;
+  }
+  .nav-btn svg{width:18px;height:18px;flex:none;}
+  .nav-btn.active{background:var(--accent-glow);color:var(--accent);}
+  .nav-btn:hover:not(.active){background:var(--surface-2);}
+
+  .view{flex:1;min-width:0;display:none;flex-direction:column;position:relative;}
+  .view.show{display:flex;}
+
+  #chat-messages{
+    flex:1;overflow-y:auto;padding:20px 16px 8px;display:flex;flex-direction:column;gap:10px;
+    scroll-behavior:smooth;
+  }
+  .bubble-wrap{
+    display:flex;flex-direction:column;max-width:min(78%,520px);
+    animation:msgIn .28s ease;position:relative;
+  }
+  .bubble-wrap.mine{align-self:flex-end;align-items:flex-end;}
+  .bubble-wrap.theirs{align-self:flex-start;align-items:flex-start;}
+  @keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .bubble-meta{font-size:11px;color:var(--text-dim);margin-bottom:4px;padding:0 6px;}
+  .bubble{
+    padding:10px 14px;border-radius:18px;line-height:1.45;font-size:14px;word-break:break-word;
+    border:1px solid transparent;position:relative;overflow:hidden;
+  }
+  .bubble-wrap.mine .bubble{background:linear-gradient(135deg,#1f5f58,var(--mine));border-bottom-right-radius:6px;}
+  .bubble-wrap.theirs .bubble{background:var(--theirs);border:1px solid var(--border);border-bottom-left-radius:6px;}
+  .bubble-text{white-space:pre-wrap;}
+  .bubble-text a{color:var(--accent);text-decoration:none;}
+  .bubble-text a:hover{text-decoration:underline;}
+  .bubble img,.bubble video{max-width:100%;border-radius:12px;display:block;margin-top:4px;}
+  .bubble audio{width:240px;max-width:100%;margin-top:4px;}
+  .doc-card{
+    display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;
+    background:rgba(0,0,0,.22);margin-top:4px;cursor:pointer;
+  }
+  .doc-card svg{flex:none;color:var(--accent);}
+  .doc-name{font-weight:600;font-size:13px;}
+  .doc-size{font-size:11px;color:var(--text-dim);}
+
+  .system-msg{text-align:center;color:var(--text-dim);font-size:12px;padding:8px;}
+
+  #typing-indicator{
+    min-height:22px;padding:0 18px 6px;font-size:12px;color:var(--text-dim);
+    display:flex;align-items:center;gap:6px;
+  }
+  .typing-dots span{
+    display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);
+    animation:typingBounce 1.2s infinite ease-in-out;
+  }
+  .typing-dots span:nth-child(2){animation-delay:.15s;}
+  .typing-dots span:nth-child(3){animation-delay:.3s;}
+  @keyframes typingBounce{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-4px);opacity:1}}
+
+  #composer{
+    flex:none;padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+    border-top:1px solid var(--border);background:rgba(8,10,12,.78);backdrop-filter:var(--blur);
+  }
+  .composer-inner{
+    display:flex;align-items:flex-end;gap:8px;padding:8px 10px;border-radius:20px;
+    background:rgba(255,255,255,.04);border:1px solid var(--border);
+  }
+  .composer-btn{
+    width:40px;height:40px;border:none;border-radius:14px;background:transparent;
+    color:var(--text-dim);cursor:pointer;display:flex;align-items:center;justify-content:center;
+    flex:none;transition:background .15s,color .15s,transform .12s;
+  }
+  .composer-btn:hover{background:var(--accent-glow);color:var(--accent);}
+  .composer-btn:active{transform:scale(.94);}
+  .composer-btn.recording{background:rgba(255,92,92,.18);color:var(--danger);animation:pulseRec 1s infinite;}
+  @keyframes pulseRec{0%,100%{box-shadow:0 0 0 0 rgba(255,92,92,.35)}50%{box-shadow:0 0 0 8px rgba(255,92,92,0)}}
+  #chat-input{
+    flex:1;min-height:40px;max-height:120px;padding:10px 4px;border:none;background:transparent;
+    color:var(--text);font-size:15px;outline:none;resize:none;line-height:1.4;font-family:inherit;
+  }
+  #file-input-hidden{display:none;}
+  #upload-progress{
+    height:3px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;margin-top:8px;display:none;
+  }
+  #upload-progress.show{display:block;}
+  #upload-progress span{display:block;height:100%;width:0;background:var(--accent);transition:width .2s;}
+
+  #rec-overlay{
+    position:absolute;left:14px;right:14px;bottom:78px;padding:12px 14px;border-radius:16px;
+    background:rgba(18,21,26,.92);border:1px solid var(--border);backdrop-filter:var(--blur);
+    display:none;align-items:center;gap:12px;z-index:20;
+  }
+  #rec-overlay.show{display:flex;}
+  .rec-wave{display:flex;gap:3px;align-items:flex-end;height:24px;}
+  .rec-wave i{display:block;width:3px;background:var(--danger);border-radius:99px;animation:wave .8s infinite ease-in-out;}
+  .rec-wave i:nth-child(2){animation-delay:.1s;height:16px;}
+  .rec-wave i:nth-child(3){animation-delay:.2s;height:20px;}
+  .rec-wave i:nth-child(4){animation-delay:.3s;height:14px;}
+  @keyframes wave{0%,100%{height:8px}50%{height:22px}}
+
+  #ctx-menu{
+    position:fixed;z-index:999;display:none;min-width:160px;padding:6px;border-radius:12px;
+    background:rgba(18,21,26,.96);border:1px solid var(--border);backdrop-filter:var(--blur);
+    box-shadow:0 12px 40px rgba(0,0,0,.45);
+  }
+  #ctx-menu.show{display:block;}
+  #ctx-menu button{
+    width:100%;text-align:left;padding:10px 12px;border:none;border-radius:8px;
+    background:transparent;color:var(--text);font-size:13px;cursor:pointer;
+  }
+  #ctx-menu button:hover{background:rgba(255,255,255,.06);color:var(--danger);}
+
+  .swipe-host{position:relative;overflow:hidden;touch-action:pan-y;transition:transform .2s ease;}
+  .swipe-actions{
+    position:absolute;right:0;top:0;bottom:0;width:72px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(90deg,transparent,var(--danger));opacity:0;transition:opacity .2s;pointer-events:none;
+  }
+  .swipe-host.reveal .swipe-actions{opacity:1;pointer-events:auto;}
+  .bubble-wrap.deleting{animation:deleteOut .35s ease forwards;}
+  @keyframes deleteOut{to{opacity:0;transform:translateX(-40px) scale(.96);max-height:0;margin:0;padding:0}}
+
+  #admin-view{padding:20px;overflow-y:auto;gap:20px;}
+  .share-card,.stat-card,.admin-row{
+    background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  }
+  .share-card{display:flex;gap:20px;padding:20px;flex-wrap:wrap;align-items:center;}
+  .share-qr{background:#fff;border-radius:12px;padding:8px;}
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;}
+  .stat-card{padding:14px;}
+  .stat-card .val{font-size:22px;font-weight:800;color:var(--accent);}
+  .stat-card .lbl{font-size:11px;color:var(--text-dim);}
+  .admin-section h3{font-size:12px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;margin:0 0 10px;}
+  .admin-row{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;margin-bottom:8px;gap:10px;flex-wrap:wrap;}
+  .token-banner{
+    display:none;padding:14px;border-radius:14px;background:var(--accent-glow);border:1px solid rgba(78,205,196,.35);
+    margin-bottom:14px;gap:10px;align-items:center;justify-content:space-between;
+  }
+  .token-banner.show{display:flex;}
+  .token-banner code{font-size:18px;font-weight:800;letter-spacing:.12em;color:var(--accent);}
+  .tag{font-size:10px;padding:3px 8px;border-radius:999px;font-weight:700;background:var(--accent-glow);color:var(--accent);}
+  .tag.revoked,.tag.banned{background:rgba(255,92,92,.15);color:var(--danger);}
+  .tag.pending{background:rgba(242,168,59,.15);color:#f2a83b;}
+  .tag.muted{background:rgba(242,168,59,.15);color:#f2a83b;}
+  .ghost-btn,.small-btn{
+    padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:transparent;
+    color:var(--accent);font-size:12px;font-weight:700;cursor:pointer;
+  }
+  .small-btn.danger{color:var(--danger);}
+  .small-btn.danger:hover{border-color:var(--danger);}
+
+  .mobile-tabbar{
+    display:none;flex:none;border-top:1px solid var(--border);
+    background:rgba(8,10,12,.88);backdrop-filter:var(--blur);
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+  @media (max-width:760px){
+    .sidenav{display:none;}
+    .mobile-tabbar{display:flex;}
+    .mobile-tabbar .nav-btn{flex:1;flex-direction:column;font-size:11px;padding:8px 0;}
+    .bubble-wrap{max-width:88%;}
+  }
+  ::-webkit-scrollbar{width:7px;}
+  ::-webkit-scrollbar-thumb{background:#2a3038;border-radius:99px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="join-screen" class="screen">
+    <div class="glass-card">
+      <h1>Kidi Studio</h1>
+      <p class="sub">Enter the access token you were given.</p>
+      <div class="field">
+        <label>Access token</label>
+        <input id="join-token" placeholder="e.g. 9F3A2B1C" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="error-msg" id="join-error"></div>
+      <button class="btn-primary" id="join-btn">Continue</button>
+    </div>
+  </div>
+
+  <div id="name-screen" class="screen hidden">
+    <div class="glass-card">
+      <h1>Welcome</h1>
+      <p class="sub">What should we call you in chat?</p>
+      <div class="field">
+        <label>Your name</label>
+        <input id="join-name" placeholder="e.g. Alex" maxlength="24" autocomplete="name">
+      </div>
+      <div class="error-msg" id="name-error"></div>
+      <button class="btn-primary" id="name-btn">Continue to chat</button>
+    </div>
+  </div>
+
+  <div id="main-screen">
+    <header class="topbar">
+      <div class="brand">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>
+        Kidi Studio
+      </div>
+      <div class="topbar-right">
+        <span class="pill" id="me-role">member</span>
+        <span id="me-name" style="font-size:13px;color:var(--text-dim);"></span>
+        <button class="icon-btn" id="logout-btn" title="Log out">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="body-row">
+      <nav class="sidenav">
+        <button data-view="chat" class="nav-btn active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>
+          Chat
+        </button>
+        <button data-view="admin" class="nav-btn" id="nav-admin" style="display:none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Owner Control
+        </button>
+      </nav>
+
+      <main class="view show" id="chat-view">
+        <div id="chat-messages"></div>
+        <div id="typing-indicator"></div>
+        <div id="rec-overlay">
+          <div class="rec-wave"><i></i><i></i><i></i><i></i></div>
+          <span style="font-size:13px;color:var(--text-dim);">Recording — release to send, drag away to cancel</span>
+        </div>
+        <div id="composer">
+          <div id="upload-progress"><span></span></div>
+          <div class="composer-inner">
+            <input type="file" id="file-input-hidden" multiple>
+            <button class="composer-btn" id="attach-btn" title="Attach file">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66L9.64 16.9a2 2 0 0 1-2.83-2.83l8.49-8.49"/></svg>
+            </button>
+            <textarea id="chat-input" rows="1" placeholder="Message"></textarea>
+            <button class="composer-btn" id="mic-btn" title="Hold to record">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            </button>
+            <button class="composer-btn" id="send-btn" title="Send">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <main class="view" id="admin-view">
+        <div class="admin-section">
+          <h3>Portal link</h3>
+          <div class="share-card">
+            <div class="share-qr" id="share-qr">…</div>
+            <div style="flex:1;min-width:220px;">
+              <h3 style="margin:0 0 6px;font-size:14px;">Your live portal link</h3>
+              <p style="margin:0 0 12px;font-size:13px;color:var(--text-dim);">Anyone with this link still needs a personal access token to get in.</p>
+              <div style="display:flex;gap:8px;">
+                <input id="tunnel-link" readonly value="starting tunnel…" style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#0e1114;color:var(--accent);font-family:monospace;font-size:12px;">
+                <button class="ghost-btn" id="copy-link-btn">Copy</button>
+              </div>
+              <div id="tunnel-status" style="font-size:12px;color:#f2a83b;margin-top:8px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="admin-section">
+          <h3>Server overview</h3>
+          <div class="stat-grid" id="stat-grid"></div>
+        </div>
+
+        <div class="admin-section">
+          <h3>Access tokens</h3>
+          <button class="ghost-btn" id="gen-token-btn" style="margin-bottom:12px;">Generate token</button>
+          <div class="token-banner" id="token-banner">
+            <code id="new-token-value"></code>
+            <button class="small-btn" id="copy-token-btn">Copy</button>
+          </div>
+          <div id="token-list"></div>
+        </div>
+
+        <div class="admin-section">
+          <h3>Members</h3>
+          <div id="admin-user-list"></div>
+        </div>
+      </main>
+    </div>
+
+    <div class="mobile-tabbar">
+      <button data-view="chat" class="nav-btn active">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg>
+        Chat
+      </button>
+      <button data-view="admin" class="nav-btn" id="nav-admin-mobile" style="display:none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Owner
+      </button>
+    </div>
+  </div>
+
+  <div id="ctx-menu"><button id="ctx-delete">Delete for everyone</button></div>
+</div>
+
+<script>
+let ME = null;
+let SOCKET = null;
+let currentRoom = "general";
+let tunnelPollTimer = null;
+let pendingToken = null;
+let typingTimer = null;
+let typingIdleTimer = null;
+let mediaRecorder = null;
+let recChunks = [];
+let recCancelled = false;
+let ctxMessageId = null;
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { credentials: "include", ...opts });
+  if (!res.ok) {
+    let msg = "Request failed";
+    try { msg = (await res.json()).detail || msg; } catch (e) {}
+    throw new Error(typeof msg === "string" ? msg : "Request failed");
+  }
+  const ct = res.headers.get("content-type") || "";
+  return ct.includes("application/json") ? res.json() : res;
+}
+async function apiJson(path, method, body) {
+  return api(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+function ripple(e) {
+  const btn = e.currentTarget;
+  const r = document.createElement("span");
+  r.className = "ripple";
+  const rect = btn.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  r.style.width = r.style.height = size + "px";
+  r.style.left = (e.clientX - rect.left - size / 2) + "px";
+  r.style.top = (e.clientY - rect.top - size / 2) + "px";
+  btn.appendChild(r);
+  setTimeout(() => r.remove(), 600);
+}
+$$(".btn-primary").forEach(b => b.addEventListener("click", ripple));
+
+function showScreen(id) {
+  ["join-screen", "name-screen"].forEach(s => {
+    const el = $("#" + s);
+    if (!el) return;
+    el.classList.toggle("hidden", s !== id);
+  });
+}
+
+$("#join-btn").onclick = async () => {
+  $("#join-error").textContent = "";
+  const token = $("#join-token").value.trim();
+  if (!token) { $("#join-error").textContent = "Enter your access token"; return; }
+  try {
+    const res = await apiJson("/api/auth/validate-token", "POST", { token });
+    pendingToken = token;
+    if (res.needs_name) {
+      $("#join-screen").classList.add("hidden");
+      showScreen("name-screen");
+    } else {
+      ME = await apiJson("/api/auth/complete-login", "POST", { token });
+      enterApp();
+    }
+  } catch (e) { $("#join-error").textContent = e.message; }
+};
+$("#join-token").addEventListener("keydown", e => { if (e.key === "Enter") $("#join-btn").click(); });
+
+$("#name-btn").onclick = async () => {
+  $("#name-error").textContent = "";
+  const name = $("#join-name").value.trim();
+  if (!name) { $("#name-error").textContent = "Enter your name"; return; }
+  try {
+    ME = await apiJson("/api/auth/complete-login", "POST", { token: pendingToken, name });
+    $("#name-screen").classList.add("hidden");
+    enterApp();
+  } catch (e) { $("#name-error").textContent = e.message; }
+};
+$("#join-name").addEventListener("keydown", e => { if (e.key === "Enter") $("#name-btn").click(); });
+
+$("#logout-btn").onclick = async () => {
+  await api("/api/auth/logout", { method: "POST" });
+  if (SOCKET) SOCKET.close();
+  location.href = "/";
+};
+
+async function enterApp() {
+  showScreen("");
+  $("#main-screen").classList.add("show");
+  $("#me-name").textContent = ME.username;
+  $("#me-role").textContent = ME.role;
+  const showAdmin = ME.role === "owner";
+  $("#nav-admin").style.display = showAdmin ? "flex" : "none";
+  $("#nav-admin-mobile").style.display = showAdmin ? "flex" : "none";
+  connectSocket();
+  await loadHistory();
+}
+
+$$(".nav-btn").forEach(btn => btn.addEventListener("click", () => showView(btn.dataset.view)));
+function showView(view) {
+  $$(".view").forEach(v => v.classList.remove("show"));
+  $("#" + view + "-view").classList.add("show");
+  $$(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+  if (view === "admin") { loadAdmin(); startTunnelPolling(); }
+  else stopTunnelPolling();
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+function linkify(text) {
+  return escapeHtml(text).replace(
+    /(https?:\/\/[^\s<]+)/g,
+    '<a href="$1" target="_blank" rel="noopener">$1</a>'
+  );
+}
+function fmtBytes(b) {
+  if (b < 1024) return b + " B";
+  if (b < 1048576) return (b / 1024).toFixed(1) + " KB";
+  return (b / 1048576).toFixed(1) + " MB";
+}
+function fileUrl(id) { return `/api/files/${id}/download`; }
+
+function bubbleContent(m) {
+  const type = m.msg_type || "text";
+  if (type === "text" || type === "link") {
+    return `<div class="bubble-text">${linkify(m.content || "")}</div>`;
+  }
+  if (!m.file) return `<div class="bubble-text">${escapeHtml(m.content || "")}</div>`;
+  const f = m.file;
+  const url = fileUrl(f.id);
+  if (type === "image") return `<img src="${url}" alt="${escapeHtml(f.original_name)}" loading="lazy">`;
+  if (type === "video") return `<video src="${url}" controls playsinline></video>`;
+  if (type === "voice" || type === "audio") return `<audio src="${url}" controls></audio>`;
+  const icon = type === "pdf" ? "PDF" : type === "zip" ? "ZIP" : "DOC";
+  return `<div class="doc-card" onclick="window.open('${url}','_blank')">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+    <div><div class="doc-name">${escapeHtml(f.original_name)}</div><div class="doc-size">${icon} · ${fmtBytes(f.size_bytes)}</div></div>
+  </div>`;
+}
+
+function appendMessage(m) {
+  const wrap = document.createElement("div");
+  wrap.className = "bubble-wrap " + (m.username === ME.username ? "mine" : "theirs");
+  wrap.dataset.id = m.id;
+  const time = new Date((m.created_at || "").replace("Z","") + "Z").toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" });
+  wrap.innerHTML = `
+    <div class="swipe-host">
+      <div class="bubble-meta">${m.username === ME.username ? "You" : escapeHtml(m.username)} · ${time}</div>
+      <div class="bubble">${bubbleContent(m)}</div>
+      <div class="swipe-actions"><button class="small-btn" style="color:#fff;border-color:transparent;background:var(--danger);">Delete</button></div>
+    </div>`;
+  bindMessageInteractions(wrap, m.id);
+  $("#chat-messages").appendChild(wrap);
+  $("#chat-messages").scrollTop = $("#chat-messages").scrollHeight;
+}
+
+function bindMessageInteractions(wrap, id) {
+  const host = wrap.querySelector(".swipe-host");
+  const bubble = wrap.querySelector(".bubble");
+  bubble.addEventListener("contextmenu", e => {
+    e.preventDefault();
+    ctxMessageId = id;
+    const menu = $("#ctx-menu");
+    menu.style.left = e.clientX + "px";
+    menu.style.top = e.clientY + "px";
+    menu.classList.add("show");
+  });
+  host.querySelector(".swipe-actions button").onclick = () => deleteMessage(id, wrap);
+
+  let startX = 0, currentX = 0, tracking = false;
+  host.addEventListener("touchstart", e => {
+    startX = e.touches[0].clientX;
+    tracking = true;
+  }, { passive: true });
+  host.addEventListener("touchmove", e => {
+    if (!tracking) return;
+    currentX = e.touches[0].clientX - startX;
+    if (currentX < 0) {
+      host.style.transform = `translateX(${Math.max(currentX, -80)}px)`;
+      host.classList.toggle("reveal", currentX < -30);
+    }
+  }, { passive: true });
+  host.addEventListener("touchend", () => {
+    if (!tracking) return;
+    tracking = false;
+    if (currentX < -120) deleteMessage(id, wrap);
+    else {
+      host.style.transform = "";
+      host.classList.remove("reveal");
+    }
+    currentX = 0;
+  });
+}
+
+document.addEventListener("click", () => $("#ctx-menu").classList.remove("show"));
+$("#ctx-delete").onclick = async () => {
+  if (!ctxMessageId) return;
+  const el = document.querySelector(`.bubble-wrap[data-id="${ctxMessageId}"]`);
+  await deleteMessage(ctxMessageId, el);
+  $("#ctx-menu").classList.remove("show");
+};
+
+async function deleteMessage(id, el) {
+  try {
+    await api(`/api/messages/${id}`, { method: "DELETE" });
+    if (el) {
+      el.classList.add("deleting");
+      setTimeout(() => el.remove(), 350);
+    }
+  } catch (e) { appendSystem(e.message); }
+}
+
+function appendSystem(text) {
+  const row = document.createElement("div");
+  row.className = "system-msg";
+  row.textContent = text;
+  $("#chat-messages").appendChild(row);
+}
+
+async function loadHistory() {
+  const msgs = await api(`/api/messages?room=${currentRoom}`);
+  $("#chat-messages").innerHTML = "";
+  msgs.forEach(appendMessage);
+}
+
+function connectSocket() {
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  SOCKET = new WebSocket(`${proto}//${location.host}/ws`);
+  SOCKET.onmessage = (ev) => {
+    const data = JSON.parse(ev.data);
+    if (data.type === "message") appendMessage(data);
+    else if (data.type === "message_deleted") {
+      const el = document.querySelector(`.bubble-wrap[data-id="${data.id}"]`);
+      if (el) { el.classList.add("deleting"); setTimeout(() => el.remove(), 350); }
+    }
+    else if (data.type === "typing") showTyping(data);
+    else if (data.type === "error") appendSystem(data.message);
+    else if (data.type === "kicked") { appendSystem(data.reason); SOCKET.close(); }
+  };
+  SOCKET.onclose = () => setTimeout(() => { if (ME) connectSocket(); }, 2000);
+}
+
+function showTyping(data) {
+  if (data.username === ME.username) return;
+  const el = $("#typing-indicator");
+  if (data.state === "start") {
+    el.innerHTML = `<span>${escapeHtml(data.username)} is typing</span><span class="typing-dots"><span></span><span></span><span></span></span>`;
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => { el.innerHTML = ""; }, 3500);
+  } else el.innerHTML = "";
+}
+
+function notifyTyping(state) {
+  if (!SOCKET || SOCKET.readyState !== 1) return;
+  SOCKET.send(JSON.stringify({ type: "typing", state, room: currentRoom }));
+}
+
+$("#chat-input").addEventListener("input", () => {
+  $("#chat-input").style.height = "auto";
+  $("#chat-input").style.height = Math.min($("#chat-input").scrollHeight, 120) + "px";
+  notifyTyping("start");
+  clearTimeout(typingIdleTimer);
+  typingIdleTimer = setTimeout(() => notifyTyping("stop"), 1200);
+});
+$("#chat-input").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+
+async function uploadFile(file, onProgress) {
+  const fd = new FormData();
+  fd.append("file", file);
+  const xhr = new XMLHttpRequest();
+  return new Promise((resolve, reject) => {
+    xhr.open("POST", "/api/files/upload");
+    xhr.withCredentials = true;
+    xhr.upload.onprogress = e => {
+      if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total);
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve(JSON.parse(xhr.responseText));
+      else {
+        try { reject(new Error(JSON.parse(xhr.responseText).detail)); }
+        catch { reject(new Error("Upload failed")); }
+      }
+    };
+    xhr.onerror = () => reject(new Error("Upload failed"));
+    xhr.send(fd);
+  });
+}
+
+async function sendFileMessage(fileMeta, caption) {
+  if (!SOCKET || SOCKET.readyState !== 1) return;
+  SOCKET.send(JSON.stringify({
+    type: "message",
+    room: currentRoom,
+    msg_type: fileMeta.msg_type,
+    file_id: fileMeta.id,
+    content: caption || fileMeta.original_name,
+  }));
+}
+
+$("#attach-btn").onclick = () => $("#file-input-hidden").click();
+$("#file-input-hidden").addEventListener("change", async e => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = "";
+  for (const file of files) {
+    const bar = $("#upload-progress");
+    bar.classList.add("show");
+    const span = bar.querySelector("span");
+    span.style.width = "0%";
+    try {
+      const meta = await uploadFile(file, p => { span.style.width = (p * 100) + "%"; });
+      await sendFileMessage(meta);
+    } catch (err) { appendSystem(err.message); }
+    finally { setTimeout(() => { bar.classList.remove("show"); span.style.width = "0%"; }, 400); }
+  }
+});
+
+async function sendMessage() {
+  const val = $("#chat-input").value.trim();
+  if (!val || !SOCKET || SOCKET.readyState !== 1) return;
+  const isLink = /^https?:\/\//i.test(val);
+  SOCKET.send(JSON.stringify({
+    type: "message",
+    content: val,
+    room: currentRoom,
+    msg_type: isLink ? "link" : "text",
+  }));
+  $("#chat-input").value = "";
+  $("#chat-input").style.height = "auto";
+  notifyTyping("stop");
+}
+$("#send-btn").onclick = sendMessage;
+
+const micBtn = $("#mic-btn");
+micBtn.addEventListener("pointerdown", startRecording);
+micBtn.addEventListener("pointerup", stopRecording);
+micBtn.addEventListener("pointerleave", cancelRecording);
+micBtn.addEventListener("pointercancel", cancelRecording);
+
+async function startRecording(e) {
+  e.preventDefault();
+  recCancelled = false;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recChunks = [];
+    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = ev => { if (ev.data.size) recChunks.push(ev.data); };
+    mediaRecorder.start();
+    micBtn.classList.add("recording");
+    $("#rec-overlay").classList.add("show");
+  } catch {
+    appendSystem("Microphone access denied");
+  }
+}
+function cancelRecording() {
+  if (!mediaRecorder) return;
+  recCancelled = true;
+  mediaRecorder.stop();
+  mediaRecorder.stream.getTracks().forEach(t => t.stop());
+  mediaRecorder = null;
+  micBtn.classList.remove("recording");
+  $("#rec-overlay").classList.remove("show");
+}
+async function stopRecording() {
+  if (!mediaRecorder || recCancelled) return;
+  const mr = mediaRecorder;
+  micBtn.classList.remove("recording");
+  $("#rec-overlay").classList.remove("show");
+  await new Promise(res => { mr.onstop = res; mr.stop(); });
+  mr.stream.getTracks().forEach(t => t.stop());
+  mediaRecorder = null;
+  const blob = new Blob(recChunks, { type: "audio/webm" });
+  if (blob.size < 800) return;
+  const file = new File([blob], `voice-${Date.now()}.webm`, { type: "audio/webm" });
+  try {
+    const meta = await uploadFile(file);
+    meta.msg_type = "voice";
+    await sendFileMessage(meta, "Voice message");
+  } catch (err) { appendSystem(err.message); }
+}
+
+function startTunnelPolling() {
+  stopTunnelPolling();
+  loadTunnelInfo();
+  tunnelPollTimer = setInterval(loadTunnelInfo, 4000);
+}
+function stopTunnelPolling() {
+  if (tunnelPollTimer) clearInterval(tunnelPollTimer);
+  tunnelPollTimer = null;
+}
+async function loadTunnelInfo() {
+  const info = await api("/api/admin/public-url");
+  if (info.url) {
+    $("#tunnel-link").value = info.url;
+    $("#share-qr").innerHTML = info.qr_svg;
+    $("#tunnel-status").textContent = "";
+  } else {
+    $("#tunnel-link").value = "waiting for Cloudflare Tunnel…";
+    $("#share-qr").textContent = "…";
+    $("#tunnel-status").textContent = info.status === "cloudflared not found"
+      ? "Install cloudflared — see README."
+      : "Starting tunnel…";
+  }
+}
+$("#copy-link-btn").onclick = () => {
+  navigator.clipboard.writeText($("#tunnel-link").value);
+  $("#copy-link-btn").textContent = "Copied!";
+  setTimeout(() => { $("#copy-link-btn").textContent = "Copy"; }, 1500);
+};
+
+async function loadAdmin() {
+  const stats = await api("/api/admin/stats");
+  $("#stat-grid").innerHTML = `
+    <div class="stat-card"><div class="val">${stats.online_users}</div><div class="lbl">Online now</div></div>
+    <div class="stat-card"><div class="val">${stats.total_users}</div><div class="lbl">Total members</div></div>
+    <div class="stat-card"><div class="val">${stats.total_messages}</div><div class="lbl">Messages sent</div></div>
+    <div class="stat-card"><div class="val">${fmtBytes(stats.storage_bytes)}</div><div class="lbl">Storage used</div></div>`;
+
+  const tokens = await api("/api/admin/tokens");
+  const tlist = $("#token-list");
+  tlist.innerHTML = "";
+  if (!tokens.length) tlist.innerHTML = `<div class="system-msg">No tokens yet.</div>`;
+  tokens.forEach(t => {
+    const row = document.createElement("div");
+    row.className = "admin-row";
+    const stateTag = t.revoked
+      ? '<span class="tag revoked">revoked</span>'
+      : (t.redeemed_username ? `<span class="tag">used by ${escapeHtml(t.redeemed_username)}</span>` : '<span class="tag pending">unused</span>');
+    row.innerHTML = `
+      <div><code style="color:var(--accent);font-size:13px;letter-spacing:.08em;">${t.token}</code> ${stateTag}</div>
+      ${t.revoked ? "" : `<button class="small-btn" data-revoke="${t.id}">Revoke</button>`}`;
+    tlist.appendChild(row);
+  });
+  $$("[data-revoke]").forEach(b => b.onclick = async () => {
+    if (!confirm("Revoke this token?")) return;
+    await api(`/api/admin/tokens/${b.dataset.revoke}/revoke`, { method: "POST" });
+    loadAdmin();
+  });
+
+  const users = await api("/api/admin/users");
+  const list = $("#admin-user-list");
+  list.innerHTML = "";
+  users.forEach(u => {
+    if (u.role === "owner") return;
+    const row = document.createElement("div");
+    row.className = "admin-row";
+    row.innerHTML = `
+      <div>${escapeHtml(u.username)} ${u.banned ? '<span class="tag banned">banned</span>' : ""} ${u.muted ? '<span class="tag muted">muted</span>' : ""}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="small-btn" data-act="mute" data-u="${u.username}">${u.muted ? "Unmute" : "Mute"}</button>
+        <button class="small-btn" data-act="kick" data-u="${u.username}">Kick</button>
+        <button class="small-btn" data-act="ban" data-u="${u.username}">${u.banned ? "Unban" : "Ban"}</button>
+        <button class="small-btn danger" data-act="delete" data-u="${u.username}">Delete</button>
+      </div>`;
+    list.appendChild(row);
+  });
+  $$("[data-act]").forEach(b => b.onclick = () => adminAction(b.dataset.act, b.dataset.u, b.textContent.trim()));
+}
+
+async function adminAction(act, username, label) {
+  if (act === "delete" && !confirm(`Delete ${username}?`)) return;
+  if (act === "mute") await api(`/api/admin/users/${username}/${label === "Unmute" ? "unmute" : "mute"}`, { method: "POST" });
+  else if (act === "ban") await api(`/api/admin/users/${username}/${label === "Unban" ? "unban" : "ban"}`, { method: "POST" });
+  else if (act === "kick") await api(`/api/admin/users/${username}/kick`, { method: "POST" });
+  else if (act === "delete") await api(`/api/admin/users/${username}`, { method: "DELETE" });
+  loadAdmin();
+}
+
+$("#gen-token-btn").onclick = async () => {
+  const res = await apiJson("/api/admin/tokens", "POST", {});
+  $("#new-token-value").textContent = res.token;
+  $("#token-banner").classList.add("show");
+  loadAdmin();
+};
+$("#copy-token-btn").onclick = () => {
+  navigator.clipboard.writeText($("#new-token-value").textContent);
+  $("#copy-token-btn").textContent = "Copied!";
+  setTimeout(() => { $("#copy-token-btn").textContent = "Copy"; }, 1500);
+};
+
+(async function boot() {
+  try { ME = await api("/api/me"); enterApp(); }
+  catch (e) { showScreen("join-screen"); }
+})();
+</script>
+</body>
+</html>
